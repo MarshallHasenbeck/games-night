@@ -87,7 +87,7 @@ export const RULES: Record<string, Rules> = {
       ] },
       { h: 'Playing', items: [
         'Tap a tile once to mark it with an X (no pug here). Tap an X again, slowly, to take it back off. To place a pug, double-tap quickly. A pug in the right spot locks and cannot be taken back. (In RELAXED, a wrong pug can still be tapped off.)',
-        'Drag your finger across tiles to X lots of them at once. Start the drag on an X to clear them instead. A drag never moves a pug.',
+        'Drag your finger along a row or column to X lots of tiles at once. A drag only adds Xs: it never clears an X or moves a pug.',
         'You have 3 treats. Placing a pug in the wrong spot costs a treat and leaves a red X on that tile for the rest of the puzzle (it never comes off, so you know that spot is wrong); lose all three and you can try again. RELAXED is a 5x5 board with no treats to lose: a wrong pug just shows up red until you fix it.',
         'HINT places one correct pug for you (2 per puzzle). CLEAR X wipes your X marks.',
         'Pick EASY (5x5, 5 pugs), MEDIUM (7x7, 7 pugs) or HARD (9x9, 9 pugs). It stays on what you pick until you change it, and every puzzle is a fresh random one.',

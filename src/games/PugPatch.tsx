@@ -268,34 +268,38 @@ export default function PugPatch() {
     tick();
   };
 
-  /* ---- touch: tap = X / pug, drag = paint X (or clear X when the drag starts on an X) ---- */
+  /* ---- touch: tap = X / pug, drag = paint X. A drag only ever adds Xs: it starts on the tile first touched,
+     locks to that tile's row or column, and fills tiles skipped on a fast swipe. Clearing an X is a tap or CLEAR X. ---- */
   const lastTap = useRef<{ r: number; c: number; t: number } | null>(null);
-  const drag = useRef<{ down: [number, number] | null; moved: boolean; last: [number, number] | null; mode: 'x' | 'erase' | null }>({ down: null, moved: false, last: null, mode: null });
+  const drag = useRef<{ down: [number, number] | null; moved: boolean; last: [number, number] | null; axis: 'row' | 'col' | null }>({ down: null, moved: false, last: null, axis: null });
   const cellAt = (x: number, y: number): [number, number] | null => {
     const el = document.elementFromPoint(x, y)?.closest('[data-pr]') as HTMLElement | null;
     return el ? [+el.dataset.pr!, +el.dataset.pc!] : null;
   };
   const paintDrag = (r: number, c: number) => {
     const s = G.current; if (!s) return;
-    const d = drag.current;
-    if (d.mode === 'x' && s.st[r][c] === 0) s.st[r][c] = 1;
-    else if (d.mode === 'erase' && s.st[r][c] === 1 && !s.bad[r][c]) s.st[r][c] = 0;
+    if (s.st[r][c] === 0) s.st[r][c] = 1;
   };
   const onDown = (e: React.PointerEvent) => {
     const s = G.current; if (!s || s.over) return;
     const p = cellAt(e.clientX, e.clientY); if (!p) return;
-    const v = s.st[p[0]][p[1]];
-    drag.current = { down: p, moved: false, last: p, mode: v === 0 ? 'x' : v === 1 ? 'erase' : null };
+    drag.current = { down: p, moved: false, last: p, axis: null };
   };
   const onMove = (e: React.PointerEvent) => {
     const d = drag.current, s = G.current; if (!d.down || !s || s.over) return;
-    const p = cellAt(e.clientX, e.clientY); if (!p || !d.last || (p[0] === d.last[0] && p[1] === d.last[1])) return;
+    const raw = cellAt(e.clientX, e.clientY); if (!raw || !d.last) return;
+    if (!d.axis) {
+      if (raw[0] === d.down[0] && raw[1] === d.down[1]) return;
+      d.axis = Math.abs(raw[1] - d.down[1]) >= Math.abs(raw[0] - d.down[0]) ? 'row' : 'col';
+    }
+    const p: [number, number] = d.axis === 'row' ? [d.down[0], raw[1]] : [raw[0], d.down[1]];   // veering off the line changes nothing
+    if (p[0] === d.last[0] && p[1] === d.last[1]) return;
     if (!d.moved) { d.moved = true; paintDrag(d.down[0], d.down[1]); }
     const steps = Math.max(Math.abs(p[0] - d.last[0]), Math.abs(p[1] - d.last[1]));
     for (let i = 1; i <= steps; i++) paintDrag(Math.round(d.last[0] + (p[0] - d.last[0]) * i / steps), Math.round(d.last[1] + (p[1] - d.last[1]) * i / steps));
     d.last = p; tick();
   };
-  const onUp = () => { const d = drag.current; if (d.down && !d.moved) tap(d.down[0], d.down[1]); drag.current = { down: null, moved: false, last: null, mode: null }; };
+  const onUp = () => { const d = drag.current; if (d.down && !d.moved) tap(d.down[0], d.down[1]); drag.current = { down: null, moved: false, last: null, axis: null }; };
 
   /* ---- render ---- */
   const s = G.current;
@@ -332,7 +336,7 @@ export default function PugPatch() {
       <div className="main ptcframe">
         {s ? (
           <div className="ptcboard" style={{ gridTemplateColumns: `repeat(${s.n}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${s.n}, minmax(0, 1fr))` }}
-            onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { drag.current = { down: null, moved: false, last: null, mode: null }; }} onContextMenu={(e) => e.preventDefault()}>
+            onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { drag.current = { down: null, moved: false, last: null, axis: null }; }} onContextMenu={(e) => e.preventDefault()}>
             {s.g.map((row, r) => row.map((reg, c) => {
               const v = s.st[r][c];
               const isGiven = s.given[r] && v === 2;
